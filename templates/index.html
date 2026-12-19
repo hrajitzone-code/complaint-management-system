@@ -1516,15 +1516,72 @@
                                 </div>
                                 <div class="form-group">
                                     <label>Handled By</label>
-                                    <input type="text" id="report-filter-handled-by" placeholder="Assignee name...">
+                                    <div class="multi-select-container" id="report-handled-by-multi-select">
+                                        <button type="button" class="multi-select-toggle" id="report-handled-by-toggle" onclick="toggleReportMultiSelect('report-handled-by', event)">
+                                            <span class="multi-select-label" id="report-handled-by-label">All Assignees</span>
+                                            <span class="multi-select-arrow">&#9662;</span>
+                                        </button>
+                                        <div class="multi-select-dropdown" id="report-handled-by-dropdown" style="display: none;">
+                                            <div class="multi-select-header">
+                                                <input type="text" class="multi-select-search" id="report-handled-by-search" placeholder="Search..." oninput="filterReportGenericMultiOptions('report-handled-by')">
+                                                <div class="multi-select-actions">
+                                                    <button type="button" class="btn-link-action" onclick="selectAllReportGenericMulti('report-handled-by')">All</button>
+                                                    <span class="action-sep">|</span>
+                                                    <button type="button" class="btn-link-action" onclick="clearAllReportGenericMulti('report-handled-by')">Clear</button>
+                                                </div>
+                                            </div>
+                                            <div class="multi-select-options" id="report-handled-by-options">
+                                                <div class="text-muted p-2">Loading...</div>
+                                            </div>
+                                        </div>
+                                        <input type="hidden" id="report-filter-handled-by">
+                                    </div>
                                 </div>
                                 <div class="form-group">
                                     <label>Employee Name</label>
-                                    <input type="text" id="report-filter-employee" placeholder="Employee...">
+                                    <div class="multi-select-container" id="report-employee-multi-select">
+                                        <button type="button" class="multi-select-toggle" id="report-employee-toggle" onclick="toggleReportMultiSelect('report-employee', event)">
+                                            <span class="multi-select-label" id="report-employee-label">All Employees</span>
+                                            <span class="multi-select-arrow">&#9662;</span>
+                                        </button>
+                                        <div class="multi-select-dropdown" id="report-employee-dropdown" style="display: none;">
+                                            <div class="multi-select-header">
+                                                <input type="text" class="multi-select-search" id="report-employee-search" placeholder="Search..." oninput="filterReportGenericMultiOptions('report-employee')">
+                                                <div class="multi-select-actions">
+                                                    <button type="button" class="btn-link-action" onclick="selectAllReportGenericMulti('report-employee')">All</button>
+                                                    <span class="action-sep">|</span>
+                                                    <button type="button" class="btn-link-action" onclick="clearAllReportGenericMulti('report-employee')">Clear</button>
+                                                </div>
+                                            </div>
+                                            <div class="multi-select-options" id="report-employee-options">
+                                                <div class="text-muted p-2">Loading...</div>
+                                            </div>
+                                        </div>
+                                        <input type="hidden" id="report-filter-employee">
+                                    </div>
                                 </div>
                                 <div class="form-group">
                                     <label>Salesperson Name</label>
-                                    <input type="text" id="report-filter-salesperson" placeholder="Salesperson...">
+                                    <div class="multi-select-container" id="report-salesperson-multi-select">
+                                        <button type="button" class="multi-select-toggle" id="report-salesperson-toggle" onclick="toggleReportMultiSelect('report-salesperson', event)">
+                                            <span class="multi-select-label" id="report-salesperson-label">All Salespersons</span>
+                                            <span class="multi-select-arrow">&#9662;</span>
+                                        </button>
+                                        <div class="multi-select-dropdown" id="report-salesperson-dropdown" style="display: none;">
+                                            <div class="multi-select-header">
+                                                <input type="text" class="multi-select-search" id="report-salesperson-search" placeholder="Search..." oninput="filterReportGenericMultiOptions('report-salesperson')">
+                                                <div class="multi-select-actions">
+                                                    <button type="button" class="btn-link-action" onclick="selectAllReportGenericMulti('report-salesperson')">All</button>
+                                                    <span class="action-sep">|</span>
+                                                    <button type="button" class="btn-link-action" onclick="clearAllReportGenericMulti('report-salesperson')">Clear</button>
+                                                </div>
+                                            </div>
+                                            <div class="multi-select-options" id="report-salesperson-options">
+                                                <div class="text-muted p-2">Loading...</div>
+                                            </div>
+                                        </div>
+                                        <input type="hidden" id="report-filter-salesperson">
+                                    </div>
                                 </div>
                             </div>
 
@@ -1532,15 +1589,72 @@
                             <div class="form-row-4">
                                 <div class="form-group">
                                     <label>Customer Name</label>
-                                    <input type="text" id="report-filter-customer" placeholder="Customer...">
+                                    <div class="multi-select-container" id="report-customer-multi-select">
+                                        <button type="button" class="multi-select-toggle" id="report-customer-toggle" onclick="toggleReportMultiSelect('report-customer', event)">
+                                            <span class="multi-select-label" id="report-customer-label">All Customers</span>
+                                            <span class="multi-select-arrow">&#9662;</span>
+                                        </button>
+                                        <div class="multi-select-dropdown" id="report-customer-dropdown" style="display: none;">
+                                            <div class="multi-select-header">
+                                                <input type="text" class="multi-select-search" id="report-customer-search" placeholder="Search..." oninput="filterReportGenericMultiOptions('report-customer')">
+                                                <div class="multi-select-actions">
+                                                    <button type="button" class="btn-link-action" onclick="selectAllReportGenericMulti('report-customer')">All</button>
+                                                    <span class="action-sep">|</span>
+                                                    <button type="button" class="btn-link-action" onclick="clearAllReportGenericMulti('report-customer')">Clear</button>
+                                                </div>
+                                            </div>
+                                            <div class="multi-select-options" id="report-customer-options">
+                                                <div class="text-muted p-2">Loading...</div>
+                                            </div>
+                                        </div>
+                                        <input type="hidden" id="report-filter-customer">
+                                    </div>
                                 </div>
                                 <div class="form-group">
                                     <label>Complain Type</label>
-                                    <input type="text" id="report-filter-type" placeholder="Type / Subject...">
+                                    <div class="multi-select-container" id="report-type-multi-select">
+                                        <button type="button" class="multi-select-toggle" id="report-type-toggle" onclick="toggleReportMultiSelect('report-type', event)">
+                                            <span class="multi-select-label" id="report-type-label">All Complain Types</span>
+                                            <span class="multi-select-arrow">&#9662;</span>
+                                        </button>
+                                        <div class="multi-select-dropdown" id="report-type-dropdown" style="display: none;">
+                                            <div class="multi-select-header">
+                                                <input type="text" class="multi-select-search" id="report-type-search" placeholder="Search..." oninput="filterReportGenericMultiOptions('report-type')">
+                                                <div class="multi-select-actions">
+                                                    <button type="button" class="btn-link-action" onclick="selectAllReportGenericMulti('report-type')">All</button>
+                                                    <span class="action-sep">|</span>
+                                                    <button type="button" class="btn-link-action" onclick="clearAllReportGenericMulti('report-type')">Clear</button>
+                                                </div>
+                                            </div>
+                                            <div class="multi-select-options" id="report-type-options">
+                                                <div class="text-muted p-2">Loading...</div>
+                                            </div>
+                                        </div>
+                                        <input type="hidden" id="report-filter-type">
+                                    </div>
                                 </div>
                                 <div class="form-group">
                                     <label>Category</label>
-                                    <input type="text" id="report-filter-category" placeholder="Category...">
+                                    <div class="multi-select-container" id="report-category-multi-select">
+                                        <button type="button" class="multi-select-toggle" id="report-category-toggle" onclick="toggleReportMultiSelect('report-category', event)">
+                                            <span class="multi-select-label" id="report-category-label">All Categories</span>
+                                            <span class="multi-select-arrow">&#9662;</span>
+                                        </button>
+                                        <div class="multi-select-dropdown" id="report-category-dropdown" style="display: none;">
+                                            <div class="multi-select-header">
+                                                <input type="text" class="multi-select-search" id="report-category-search" placeholder="Search..." oninput="filterReportGenericMultiOptions('report-category')">
+                                                <div class="multi-select-actions">
+                                                    <button type="button" class="btn-link-action" onclick="selectAllReportGenericMulti('report-category')">All</button>
+                                                    <span class="action-sep">|</span>
+                                                    <button type="button" class="btn-link-action" onclick="clearAllReportGenericMulti('report-category')">Clear</button>
+                                                </div>
+                                            </div>
+                                            <div class="multi-select-options" id="report-category-options">
+                                                <div class="text-muted p-2">Loading...</div>
+                                            </div>
+                                        </div>
+                                        <input type="hidden" id="report-filter-category">
+                                    </div>
                                 </div>
                                 <div class="form-group">
                                     <label>GR Amount Range (₹)</label>

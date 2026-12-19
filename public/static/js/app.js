@@ -4890,6 +4890,7 @@ function toggleReportMultiSelect(id, event) {
             if (id === 'report-dept') filterReportDeptOptions();
             else if (id === 'report-vendor') filterReportVendorOptions();
             else if (id === 'report-from-dept') filterReportFromDeptOptions();
+            else if (REPORT_GENERIC_MULTI_FILTERS[id]) filterReportGenericMultiOptions(id);
             searchInput.focus();
         }
     }
@@ -5161,6 +5162,132 @@ function filterReportFromDeptOptions() {
     });
 }
 
+// -----------------------------------------------------------------------------
+// Generic Searchable Multi-Select Filters (Handled By, Employee, Salesperson, Customer, Complain Type, Category)
+// -----------------------------------------------------------------------------
+
+const REPORT_GENERIC_MULTI_FILTERS = {
+    'report-handled-by': {
+        filterKey: 'handled_by',
+        hiddenId: 'report-filter-handled-by',
+        defaultLabel: 'All Assignees',
+        emptyText: 'No assignees found.'
+    },
+    'report-employee': {
+        filterKey: 'employee_name',
+        hiddenId: 'report-filter-employee',
+        defaultLabel: 'All Employees',
+        emptyText: 'No employees found.'
+    },
+    'report-salesperson': {
+        filterKey: 'salesperson_name',
+        hiddenId: 'report-filter-salesperson',
+        defaultLabel: 'All Salespersons',
+        emptyText: 'No salespersons found.'
+    },
+    'report-customer': {
+        filterKey: 'customer_name',
+        hiddenId: 'report-filter-customer',
+        defaultLabel: 'All Customers',
+        emptyText: 'No customers found.'
+    },
+    'report-type': {
+        filterKey: 'complain_types',
+        hiddenId: 'report-filter-type',
+        defaultLabel: 'All Complain Types',
+        emptyText: 'No complain types found.'
+    },
+    'report-category': {
+        filterKey: 'category',
+        hiddenId: 'report-filter-category',
+        defaultLabel: 'All Categories',
+        emptyText: 'No categories found.'
+    }
+};
+
+function populateReportGenericMultiFilter(id, values = []) {
+    const cfg = REPORT_GENERIC_MULTI_FILTERS[id];
+    const container = document.getElementById(`${id}-options`);
+    if (!cfg || !container) return;
+
+    const cleanSet = new Set();
+    if (Array.isArray(values)) {
+        values.forEach(v => {
+            const s = String(v || '').trim();
+            if (s && s !== '-' && s.toLowerCase() !== 'none') cleanSet.add(s);
+        });
+    }
+    const items = Array.from(cleanSet).sort((a, b) => a.localeCompare(b));
+    if (!items.length) {
+        container.innerHTML = `<div class="text-muted p-2" style="font-size: 0.85rem;">${escapeHtml(cfg.emptyText)}</div>`;
+        return;
+    }
+
+    const rawCurrent = reportsState.filters[cfg.filterKey] || '';
+    const currentSelected = rawCurrent ? rawCurrent.split(',').map(s => s.trim()).filter(Boolean) : [];
+
+    container.innerHTML = items.map(val => {
+        const isChecked = currentSelected.some(s => s.toLowerCase() === val.toLowerCase());
+        return `
+            <label class="multi-select-option" data-name="${escapeHtml(val).toLowerCase()}">
+                <input type="checkbox" value="${escapeHtml(val)}" ${isChecked ? 'checked' : ''} onchange="onReportGenericMultiCheckboxChange('${id}')">
+                <span class="option-label">${escapeHtml(val)}</span>
+            </label>
+        `;
+    }).join('');
+
+    updateReportGenericMultiLabel(id, currentSelected);
+}
+
+function onReportGenericMultiCheckboxChange(id) {
+    const cfg = REPORT_GENERIC_MULTI_FILTERS[id];
+    const container = document.getElementById(`${id}-options`);
+    if (!cfg || !container) return;
+    const checked = Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value.trim());
+    reportsState.filters[cfg.filterKey] = checked.join(',');
+    const hidden = document.getElementById(cfg.hiddenId);
+    if (hidden) hidden.value = checked.join(',');
+    updateReportGenericMultiLabel(id, checked);
+}
+
+function updateReportGenericMultiLabel(id, selected) {
+    const cfg = REPORT_GENERIC_MULTI_FILTERS[id];
+    const labelEl = document.getElementById(`${id}-label`);
+    if (!cfg || !labelEl) return;
+    if (!selected || selected.length === 0) {
+        labelEl.textContent = cfg.defaultLabel;
+    } else if (selected.length === 1) {
+        labelEl.innerHTML = `<span class="multi-select-chip">${escapeHtml(selected[0])}</span>`;
+    } else if (selected.length <= 2) {
+        labelEl.innerHTML = selected.map(s => `<span class="multi-select-chip">${escapeHtml(s)}</span>`).join('');
+    } else {
+        labelEl.innerHTML = `<span class="multi-select-chip">${escapeHtml(selected[0])}</span> <span class="multi-select-chip">+${selected.length - 1} more</span>`;
+    }
+}
+
+function selectAllReportGenericMulti(id) {
+    const container = document.getElementById(`${id}-options`);
+    if (!container) return;
+    container.querySelectorAll('.multi-select-option:not([style*="display: none"]) input[type="checkbox"]').forEach(cb => { cb.checked = true; });
+    onReportGenericMultiCheckboxChange(id);
+}
+
+function clearAllReportGenericMulti(id) {
+    const container = document.getElementById(`${id}-options`);
+    if (!container) return;
+    container.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+    onReportGenericMultiCheckboxChange(id);
+}
+
+function filterReportGenericMultiOptions(id) {
+    const q = (document.getElementById(`${id}-search`)?.value || '').toLowerCase().trim();
+    const options = document.querySelectorAll(`#${id}-options .multi-select-option`);
+    options.forEach(opt => {
+        const name = opt.getAttribute('data-name') || '';
+        opt.style.display = (!q || name.includes(q)) ? 'flex' : 'none';
+    });
+}
+
 // =============================================================================
 // REPORT DATA LOADING & API CALLS
 // =============================================================================
@@ -5229,6 +5356,12 @@ async function loadReportsData() {
         if (data.available_from_departments && data.available_from_departments.length) {
             populateReportFromDeptFilter(data.available_from_departments);
         }
+        populateReportGenericMultiFilter('report-handled-by', data.available_handled_by || []);
+        populateReportGenericMultiFilter('report-employee', data.available_employees || []);
+        populateReportGenericMultiFilter('report-salesperson', data.available_salespersons || []);
+        populateReportGenericMultiFilter('report-customer', data.available_customers || []);
+        populateReportGenericMultiFilter('report-type', data.available_complain_types || []);
+        populateReportGenericMultiFilter('report-category', data.available_categories || []);
 
         // Render all UI components
         updateReportActiveFilterBadge();
@@ -5269,6 +5402,24 @@ function updateReportActiveFilterBadge() {
     }
     if (f.priorities && f.priorities.length) {
         parts.push(`Priority: ${f.priorities.join(', ')}`);
+    }
+    if (f.complain_types) {
+        parts.push(`Type: ${f.complain_types}`);
+    }
+    if (f.employee_name) {
+        parts.push(`Employee: ${f.employee_name}`);
+    }
+    if (f.salesperson_name) {
+        parts.push(`Salesperson: ${f.salesperson_name}`);
+    }
+    if (f.handled_by) {
+        parts.push(`Handled By: ${f.handled_by}`);
+    }
+    if (f.customer_name) {
+        parts.push(`Customer: ${f.customer_name}`);
+    }
+    if (f.category) {
+        parts.push(`Category: ${f.category}`);
     }
     if (f.overdue_only) {
         parts.push('Overdue Only');
@@ -5965,6 +6116,7 @@ function resetReportFilters() {
     clearAllReportDepts();
     clearAllReportVendors();
     clearAllReportFromDepts();
+    Object.keys(REPORT_GENERIC_MULTI_FILTERS).forEach(id => clearAllReportGenericMulti(id));
 
     const hiddenDept = document.getElementById('report-filter-departments');
     if (hiddenDept) hiddenDept.value = '';
@@ -5976,6 +6128,7 @@ function resetReportFilters() {
     updateReportDeptFilterLabel([]);
     updateReportVendorFilterLabel([]);
     updateReportFromDeptFilterLabel([]);
+    Object.keys(REPORT_GENERIC_MULTI_FILTERS).forEach(id => updateReportGenericMultiLabel(id, []));
 
     reportsState.page = 1;
     loadReportsData();

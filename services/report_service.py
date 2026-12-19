@@ -288,13 +288,20 @@ class ReportService:
         else:
             selected_priorities = []
 
-        # Text search filters
-        emp_filter = (filters.get('employee_name') or '').lower().strip()
-        handled_by_filter = (filters.get('handled_by') or '').lower().strip()
-        salesperson_filter = (filters.get('salesperson_name') or '').lower().strip()
-        type_filter = (filters.get('complain_types') or '').lower().strip()
-        category_filter = (filters.get('category') or '').lower().strip()
-        customer_filter = (filters.get('customer_name') or '').lower().strip()
+        # Text / multi-select dropdown filters (support single string, comma-separated, or list)
+        def _parse_multi_text(val):
+            if isinstance(val, (list, tuple)):
+                return [str(p).strip().lower() for p in val if str(p).strip()]
+            if isinstance(val, str):
+                return [p.strip().lower() for p in val.split(',') if p.strip()]
+            return []
+
+        emp_filters = _parse_multi_text(filters.get('employee_name'))
+        handled_by_filters = _parse_multi_text(filters.get('handled_by'))
+        salesperson_filters = _parse_multi_text(filters.get('salesperson_name'))
+        type_filters = _parse_multi_text(filters.get('complain_types'))
+        category_filters = _parse_multi_text(filters.get('category'))
+        customer_filters = _parse_multi_text(filters.get('customer_name'))
         mobile_filter = (filters.get('customer_mobile_no') or '').strip()
         invoice_filter = (filters.get('invoice_no') or '').lower().strip()
         global_search = (filters.get('search') or '').lower().strip()
@@ -370,19 +377,31 @@ class ReportService:
                 if c_prio not in selected_priorities:
                     continue
 
-            # Text filters
-            if emp_filter and emp_filter not in (c.get('Employee Name') or '').lower():
-                continue
-            if handled_by_filter and handled_by_filter not in (c.get('Handled By') or '').lower():
-                continue
-            if salesperson_filter and salesperson_filter not in (c.get('Salesperson Name') or '').lower():
-                continue
-            if type_filter and type_filter not in (c.get('Complain Types') or '').lower():
-                continue
-            if category_filter and category_filter not in (c.get('Category') or '').lower():
-                continue
-            if customer_filter and customer_filter not in (c.get('Customer Name') or '').lower():
-                continue
+            # Text / Multi-select dropdown filters
+            if emp_filters:
+                c_emp = (c.get('Employee Name') or '').lower().strip()
+                if not any(ef in c_emp for ef in emp_filters):
+                    continue
+            if handled_by_filters:
+                c_hb = (c.get('Handled By') or '').lower().strip()
+                if not any(hf in c_hb for hf in handled_by_filters):
+                    continue
+            if salesperson_filters:
+                c_sp = (c.get('Salesperson Name') or '').lower().strip()
+                if not any(sf in c_sp for sf in salesperson_filters):
+                    continue
+            if type_filters:
+                c_tp = (c.get('Complain Types') or '').lower().strip()
+                if not any(tf in c_tp for tf in type_filters):
+                    continue
+            if category_filters:
+                c_cat = (c.get('Category') or '').lower().strip()
+                if not any(cf in c_cat for cf in category_filters):
+                    continue
+            if customer_filters:
+                c_cust = (c.get('Customer Name') or '').lower().strip()
+                if not any(custf in c_cust for custf in customer_filters):
+                    continue
             if mobile_filter and mobile_filter not in str(c.get('Customer Mobile No.') or ''):
                 continue
             if invoice_filter and invoice_filter not in (c.get('Invoice No.') or '').lower():

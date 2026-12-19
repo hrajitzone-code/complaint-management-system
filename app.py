@@ -3546,6 +3546,17 @@ def get_reports_data():
         all_avail_depts = set()
         all_avail_vendors = set()
         all_avail_from_depts = {'Online', 'Offline', 'Packing', 'None'}
+        all_avail_types = set()
+        all_avail_employees = set()
+        all_avail_salespersons = set()
+        all_avail_handled_by = set()
+        all_avail_customers = set()
+        all_avail_categories = set()
+
+        def _add_clean_opt(target_set, raw_val):
+            v = str(raw_val or '').strip()
+            if v and v != '-' and v.lower() not in ('none', 'n/a', 'na'):
+                target_set.add(v)
 
         for c in rbac_complaints:
             d_raw = (c.get('Department Name') or c.get('Department') or '').strip()
@@ -3553,17 +3564,39 @@ def get_reports_data():
                 for p in d_raw.split(','):
                     if p.strip():
                         all_avail_depts.add(p.strip())
-            v_raw = (c.get('Vendor Name') or c.get('Vendor') or '').strip()
-            if v_raw and v_raw != '-' and v_raw.lower() != 'none':
-                all_avail_vendors.add(v_raw)
+            _add_clean_opt(all_avail_vendors, c.get('Vendor Name') or c.get('Vendor'))
             fd_raw = (c.get('From Department') or c.get('from_department') or '').strip()
             if fd_raw:
                 all_avail_from_depts.add(fd_raw.capitalize())
+            t_raw = (c.get('Complain Types') or c.get('Subject') or '').strip()
+            if t_raw:
+                for p in t_raw.split(','):
+                    _add_clean_opt(all_avail_types, p)
+            _add_clean_opt(all_avail_employees, c.get('Employee Name'))
+            _add_clean_opt(all_avail_salespersons, c.get('Salesperson Name'))
+            hb_raw = (c.get('Handled By') or c.get('Assigned To Name') or '').strip()
+            if hb_raw:
+                for p in hb_raw.split(','):
+                    _add_clean_opt(all_avail_handled_by, p)
+            _add_clean_opt(all_avail_customers, c.get('Customer Name') or c.get('Complainant Name'))
+            _add_clean_opt(all_avail_categories, c.get('Category'))
 
         try:
             for d in db.get_all_departments(include_inactive=False):
                 if d.get('Name'):
                     all_avail_depts.add(d['Name'].strip())
+        except Exception:
+            pass
+
+        try:
+            for ct in db.get_all_complaint_types(include_inactive=False):
+                _add_clean_opt(all_avail_types, ct.get('Name'))
+        except Exception:
+            pass
+
+        try:
+            for sp in db.get_all_salespersons(include_inactive=False):
+                _add_clean_opt(all_avail_salespersons, sp.get('Name'))
         except Exception:
             pass
 
@@ -3586,7 +3619,13 @@ def get_reports_data():
             'available_columns': ALL_REPORT_COLUMNS,
             'available_departments': sorted(list(all_avail_depts)),
             'available_vendors': sorted(list(all_avail_vendors)),
-            'available_from_departments': sorted(list(all_avail_from_depts))
+            'available_from_departments': sorted(list(all_avail_from_depts)),
+            'available_complain_types': sorted(list(all_avail_types)),
+            'available_employees': sorted(list(all_avail_employees)),
+            'available_salespersons': sorted(list(all_avail_salespersons)),
+            'available_handled_by': sorted(list(all_avail_handled_by)),
+            'available_customers': sorted(list(all_avail_customers)),
+            'available_categories': sorted(list(all_avail_categories))
         })
     except Exception as e:
         logger.error(f"Error compiling reports data: {e}", exc_info=True)

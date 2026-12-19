@@ -414,6 +414,65 @@ class TestReportsFilters(unittest.TestCase):
         self.assertNotIn('REP-004', rec_ids)
         self.assertNotIn('REP-005', rec_ids)
 
+    # =========================================================================
+    # 8. DROPDOWN OPTIONS & MULTI-SELECT FILTERING FOR ALL REPORT FIELDS
+    # =========================================================================
+
+    def test_dropdown_options_returned_for_all_fields(self):
+        """
+        Verify that /api/reports returns sorted dropdown options for
+        complain_types, employees, salespersons, handled_by, customers, and categories.
+        """
+        self._login_super_admin()
+        res = self.client.get('/api/reports')
+        self.assertEqual(res.status_code, 200)
+        data = json.loads(res.data)
+
+        for key in (
+            'available_complain_types',
+            'available_employees',
+            'available_salespersons',
+            'available_handled_by',
+            'available_customers',
+            'available_categories'
+        ):
+            self.assertIn(key, data)
+            self.assertIsInstance(data[key], list)
+
+        self.assertIn('Billing Error', data['available_complain_types'])
+        self.assertIn('Late Dispatch', data['available_complain_types'])
+        self.assertIn('Staff Executive 1', data['available_handled_by'])
+        self.assertIn('Amit Sharma', data['available_customers'])
+        self.assertIn('Finance', data['available_categories'])
+
+    def test_multi_select_filtering_for_complain_types_handled_by_and_customer(self):
+        """
+        Verify that comma-separated multi-select values work for
+        complain_types, handled_by, customer_name, and category.
+        """
+        self._login_super_admin()
+
+        res = self.client.get('/api/reports?complain_types=Billing%20Error,Late%20Dispatch')
+        self.assertEqual(res.status_code, 200)
+        data = json.loads(res.data)
+        rec_ids = {r['Complaint ID'] for r in data['records']}
+        self.assertEqual(rec_ids, {'REP-001', 'REP-003'})
+
+        res_hb = self.client.get('/api/reports?handled_by=Staff%20Executive%201')
+        self.assertEqual(res_hb.status_code, 200)
+        data_hb = json.loads(res_hb.data)
+        self.assertEqual({r['Complaint ID'] for r in data_hb['records']}, {'REP-001', 'REP-003', 'REP-006'})
+
+        res_cust = self.client.get('/api/reports?customer_name=Amit%20Sharma,Bhavna%20Patel')
+        self.assertEqual(res_cust.status_code, 200)
+        data_cust = json.loads(res_cust.data)
+        self.assertEqual({r['Complaint ID'] for r in data_cust['records']}, {'REP-001', 'REP-002'})
+
+        res_cat = self.client.get('/api/reports?category=Finance,Logistics')
+        self.assertEqual(res_cat.status_code, 200)
+        data_cat = json.loads(res_cat.data)
+        self.assertEqual({r['Complaint ID'] for r in data_cat['records']}, {'REP-001', 'REP-002'})
+
 
 if __name__ == '__main__':
     unittest.main()
