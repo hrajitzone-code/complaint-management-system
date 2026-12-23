@@ -206,6 +206,9 @@ function setupEventListeners() {
     if (lodgeDate) lodgeDate.addEventListener('change', recalculateLodgeTimeTaken);
     if (lodgeClosing) lodgeClosing.addEventListener('change', recalculateLodgeTimeTaken);
 
+    // Initialize searchable select dropdowns (Complain Types, Salesperson)
+    initSearchableSelects();
+
     // Close multi-select dropdowns when clicking outside
     document.addEventListener('click', (e) => {
         if (!e.target.closest('.multi-select-container')) {
@@ -378,7 +381,11 @@ function switchView(viewName) {
             if (driveDiagnostic) {
                 updateUploadNotice(driveDiagnostic.can_upload_binary, driveDiagnostic);
             }
-            refreshSearchableDropdowns();
+            if (!masterOptionsCache.complaint_types.length || !masterOptionsCache.salespersons.length) {
+                loadMasterOptions();
+            } else {
+                refreshSearchableDropdowns();
+            }
         }
 
         // Trigger view-specific data refresh
@@ -548,6 +555,7 @@ async function handleLogin(e) {
             currentUser = data.user;
             renderUserInterface();
             await loadDepartments();
+            await loadMasterOptions();
             await checkSystemStatus();
             switchView('dashboard');
         } else {
@@ -6497,6 +6505,39 @@ function renderSearchableDropdownOptions(inputId, optionsList, currentValue = ''
     }).join('');
 }
 
+function initSearchableSelects() {
+    ['comp-type', 'edit-complain-type', 'comp-salesperson-name', 'edit-salesperson-name'].forEach(inputId => {
+        attachSearchableSelectListeners(inputId);
+    });
+}
+
+function attachSearchableSelectListeners(inputId) {
+    const input = document.getElementById(inputId);
+    if (!input || input._hasSearchableListener) return;
+    input._hasSearchableListener = true;
+
+    input.addEventListener('input', () => {
+        if (input._suppressSearchableInput) return;
+        const dropdown = document.getElementById(`${inputId}-dropdown`);
+        if (dropdown && dropdown.style.display !== 'block') {
+            closeAllSearchableSelects();
+            dropdown.style.display = 'block';
+            activeSearchableInputId = inputId;
+        }
+        filterSearchableOptions(inputId, input.value.trim());
+    });
+    input.addEventListener('focus', () => {
+        openSearchableSelect(inputId);
+    });
+    input.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openSearchableSelect(inputId);
+    });
+    input.addEventListener('keydown', (e) => {
+        handleSearchableKeydown(e, inputId);
+    });
+}
+
 function toggleSearchableSelect(inputId) {
     const dropdown = document.getElementById(`${inputId}-dropdown`);
     if (!dropdown) return;
@@ -6513,27 +6554,18 @@ function openSearchableSelect(inputId) {
     const input = document.getElementById(inputId);
     if (!dropdown || !input) return;
 
+    attachSearchableSelectListeners(inputId);
     activeSearchableInputId = inputId;
     dropdown.style.display = 'block';
 
-    filterSearchableOptions(inputId, input.value.trim());
-
-    if (!input._hasSearchableListener) {
-        input._hasSearchableListener = true;
-        input.addEventListener('input', () => {
-            if (dropdown.style.display !== 'block') {
-                dropdown.style.display = 'block';
-                activeSearchableInputId = inputId;
-            }
-            filterSearchableOptions(inputId, input.value.trim());
-        });
-        input.addEventListener('focus', () => {
-            openSearchableSelect(inputId);
-        });
-        input.addEventListener('keydown', (e) => {
-            handleSearchableKeydown(e, inputId);
-        });
+    if (inputId.includes('type') && !masterOptionsCache.complaint_types.length) {
+        loadMasterOptions();
+    } else if (inputId.includes('salesperson') && !masterOptionsCache.salespersons.length) {
+        loadMasterOptions();
     }
+
+    // Show all options when opening via click/focus/button so user can pick any option
+    filterSearchableOptions(inputId, '');
 }
 
 function closeAllSearchableSelects() {
@@ -6586,7 +6618,9 @@ function selectSearchableOption(inputId, value) {
     const input = document.getElementById(inputId);
     if (input) {
         input.value = value;
+        input._suppressSearchableInput = true;
         input.dispatchEvent(new Event('input', { bubbles: true }));
+        input._suppressSearchableInput = false;
         input.dispatchEvent(new Event('change', { bubbles: true }));
     }
     closeAllSearchableSelects();
