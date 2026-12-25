@@ -18,6 +18,8 @@ from werkzeug.security import check_password_hash
 
 class TestEditUserFunctionality(unittest.TestCase):
     def setUp(self):
+        os.environ['TESTING'] = 'True'
+        os.environ['USE_MOCK_STORAGE'] = 'True'
         MockSheetsDB.reset()
         self.app = app
         self.app.config['TESTING'] = True
@@ -25,28 +27,28 @@ class TestEditUserFunctionality(unittest.TestCase):
         self.client = self.app.test_client()
 
         # Seed mock users in memory
-        MockSheetsDB.create_user(
+        self.super_user = MockSheetsDB.create_user(
             full_name="Super Administrator",
             email="superadmin@test.local",
             password="Password@123",
             role="Super Admin",
             department="Management"
         )
-        MockSheetsDB.create_user(
+        self.admin_user = MockSheetsDB.create_user(
             full_name="Standard Admin",
             email="admin@test.local",
             password="Password@123",
             role="Admin",
             department="Management"
         )
-        MockSheetsDB.create_user(
+        self.staff_user = MockSheetsDB.create_user(
             full_name="Standard Staff",
             email="staff@test.local",
             password="Password@123",
             role="Support Staff",
             department="Operations"
         )
-        MockSheetsDB.create_user(
+        self.regular_user = MockSheetsDB.create_user(
             full_name="Regular Complainant",
             email="user@test.local",
             password="Password@123",
@@ -60,12 +62,13 @@ class TestEditUserFunctionality(unittest.TestCase):
     def test_01_get_user_details_excluding_password_hash(self):
         """Verify GET /api/users/<user_id> returns safe details without password hash."""
         self._login("superadmin@test.local")
-        resp = self.client.get('/api/users/USR-0001')
+        uid = self.super_user['User ID']
+        resp = self.client.get(f'/api/users/{uid}')
         self.assertEqual(resp.status_code, 200)
         data = resp.json
         self.assertEqual(data['status'], 'success')
         user = data['user']
-        self.assertEqual(user['User ID'], 'USR-0001')
+        self.assertEqual(user['User ID'], uid)
         self.assertEqual(user['Full Name'], 'Super Administrator')
         self.assertNotIn('Password Hash', user)
         self.assertNotIn('password', user)
@@ -80,7 +83,7 @@ class TestEditUserFunctionality(unittest.TestCase):
             "department": "Finance & Billing",
             "is_active": "TRUE"
         }
-        resp = self.client.put('/api/users/USR-0003', json=update_payload)
+        resp = self.client.put(f"/api/users/{self.staff_user['User ID']}", json=update_payload)
         self.assertEqual(resp.status_code, 200)
         data = resp.json
         self.assertEqual(data['status'], 'success')
@@ -99,7 +102,7 @@ class TestEditUserFunctionality(unittest.TestCase):
             "department": "Operations",
             "is_active": "TRUE"
         }
-        resp = self.client.put('/api/users/USR-0003', json=update_payload)
+        resp = self.client.put(f"/api/users/{self.staff_user['User ID']}", json=update_payload)
         self.assertEqual(resp.status_code, 400)
         self.assertIn("already in use", resp.json.get('message', '').lower())
 
@@ -108,7 +111,7 @@ class TestEditUserFunctionality(unittest.TestCase):
         self._login("admin@test.local")
 
         # 1. Admin trying to edit Super Admin
-        resp1 = self.client.put('/api/users/USR-0001', json={
+        resp1 = self.client.put(f"/api/users/{self.super_user['User ID']}", json={
             "full_name": "Hacked Super",
             "email": "superadmin@test.local",
             "role": "Super Admin",
@@ -118,7 +121,7 @@ class TestEditUserFunctionality(unittest.TestCase):
         self.assertIn("Only Super Admins can edit Super Admin accounts", resp1.json.get('message', ''))
 
         # 2. Admin trying to elevate a regular user to Super Admin
-        resp2 = self.client.put('/api/users/USR-0004', json={
+        resp2 = self.client.put(f"/api/users/{self.regular_user['User ID']}", json={
             "full_name": "Elevated User",
             "email": "user@test.local",
             "role": "Super Admin",
@@ -130,7 +133,7 @@ class TestEditUserFunctionality(unittest.TestCase):
     def test_05_self_deactivation_prevention(self):
         """Verify users cannot deactivate their own active account."""
         self._login("superadmin@test.local")
-        resp = self.client.put('/api/users/USR-0001', json={
+        resp = self.client.put(f"/api/users/{self.super_user['User ID']}", json={
             "full_name": "Super Administrator",
             "email": "superadmin@test.local",
             "role": "Super Admin",
@@ -143,7 +146,7 @@ class TestEditUserFunctionality(unittest.TestCase):
     def test_06_secure_password_reset(self):
         """Verify resetting a user's password updates the hash and allows login with new credential."""
         self._login("superadmin@test.local")
-        resp = self.client.put('/api/users/USR-0004', json={
+        resp = self.client.put(f"/api/users/{self.regular_user['User ID']}", json={
             "full_name": "Regular Complainant",
             "email": "user@test.local",
             "role": "User",
@@ -165,7 +168,7 @@ class TestEditUserFunctionality(unittest.TestCase):
         """Verify deactivating an account prevents login and revokes access."""
         self._login("superadmin@test.local")
         # Deactivate USR-0004
-        resp = self.client.put('/api/users/USR-0004', json={
+        resp = self.client.put(f"/api/users/{self.regular_user['User ID']}", json={
             "full_name": "Regular Complainant",
             "email": "user@test.local",
             "role": "User",
@@ -183,11 +186,11 @@ class TestEditUserFunctionality(unittest.TestCase):
     def test_08_rbac_non_admin_cannot_edit_users(self):
         """Verify regular users and support staff cannot access the edit user endpoint."""
         self._login("user@test.local")
-        resp = self.client.put('/api/users/USR-0003', json={"full_name": "Test"})
+        resp = self.client.put(f"/api/users/{self.staff_user['User ID']}", json={"full_name": "Test"})
         self.assertEqual(resp.status_code, 403)
 
         self._login("staff@test.local")
-        resp_staff = self.client.put('/api/users/USR-0003', json={"full_name": "Test"})
+        resp_staff = self.client.put(f"/api/users/{self.staff_user['User ID']}", json={"full_name": "Test"})
         self.assertEqual(resp_staff.status_code, 403)
 
 if __name__ == '__main__':

@@ -1478,7 +1478,7 @@ def lodge_complaint():
         employee_name = (raw_data.get('employee_name') or raw_data.get('Employee Name') or user_name).strip()
         complain_date = (raw_data.get('complain_date') or raw_data.get('Complain Date') or datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d')).strip()
         customer_name = (raw_data.get('customer_name') or raw_data.get('Customer Name') or raw_data.get('complainant_name') or '').strip()
-        if not customer_name and user.get('role') == 'End User':
+        if not customer_name and RBACService.canonical_role(user.get('role')) == 'User':
             customer_name = user_name
         invoice_no = (raw_data.get('invoice_no') or raw_data.get('Invoice No.') or '').strip()
         complain_types = (raw_data.get('complain_types') or raw_data.get('Complain Types') or raw_data.get('subject') or '').strip()

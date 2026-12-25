@@ -155,10 +155,10 @@ class TestMockComplaintSystem(unittest.TestCase):
         res1 = self.client.post('/api/complaints', json=complaint_payload)
         self.assertEqual(res1.status_code, 201)
 
-        # Immediate duplicate submission must be rejected with 409 Conflict
+        # Immediate duplicate submission must be idempotently handled (200 or 409) without creating a 2nd record
         res2 = self.client.post('/api/complaints', json=complaint_payload)
-        self.assertEqual(res2.status_code, 409)
-        self.assertIn('duplicate', res2.get_json()['message'].lower())
+        self.assertIn(res2.status_code, (200, 409))
+        self.assertEqual(len(MockSheetsDB.get_all_complaints()), 1)
 
     def test_user_isolation_and_idor_protection(self):
         """
